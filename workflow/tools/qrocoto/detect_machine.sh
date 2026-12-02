@@ -32,9 +32,6 @@ case $(hostname -f) in
 
   s4-submit.ssec.wisc.edu) MACHINE=s4 ;; ### s4
 
-  fe[1-8]) MACHINE=jet ;; ### jet01-8
-  tfe[12]) MACHINE=jet ;; ### tjet1-2
-
   orion*|Orion*) MACHINE=orion ;;
 
   hercules*|Hercules*) MACHINE=hercules ;;
@@ -63,9 +60,6 @@ if [[ "${MACHINE}" == "UNKNOWN" ]]; then
   elif [[ -d /lfs/h1 && ! -d /lfs/h3 ]]; then
     # We are on NOAA TDS Acorn
     MACHINE=acorn
-  elif [[ -d /mnt/lfs5 ]]; then
-    # We are on NOAA Jet
-    MACHINE=jet
   elif [[ -d /scratch3 ]]; then
     if [[ -d /apps/slurm_hera ]]; then
       # We are on Hera

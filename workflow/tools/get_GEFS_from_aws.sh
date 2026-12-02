@@ -1,5 +1,5 @@
 #!/bin/ksh
-# For Hera, Jet, Orio
+# For Hera, Orion
 #SBATCH --time=23:30:00
 #SBATCH --qos=batch
 #SBATCH --partition=service
