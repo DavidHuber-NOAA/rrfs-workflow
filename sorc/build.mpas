@@ -21,7 +21,7 @@ case "${MACHINE}" in
     fi
     compiler_str="ftn-wcoss2"
     ;;
-  ursa|orion|hercules|jet|hera)
+  ursa|orion|hercules|hera)
     compiler_str="intel-mpi-ursa"
     ;;
   gaeac?|derecho)

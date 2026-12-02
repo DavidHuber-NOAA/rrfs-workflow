@@ -16,7 +16,6 @@
   - [ ] Acorn
 - RDHPCS
   - [ ] Hera
-  - [ ] Jet
   - [ ] Orion
   - [ ] Hercules
 

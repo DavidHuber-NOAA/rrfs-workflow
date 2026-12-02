@@ -5,82 +5,55 @@ GIT_LFS_SKIP_SMUDGE=1 git clone -b rrfs-mpas-jedi --recursive https://github.com
 cd rrfs-workflow/sorc
 ./build.all
 ```
-Note: 
-1. The first command is to make sure `git-lfs` is loaded as it is required for cloning RDASApp
-2. `GIT_LFS_SKIP_SMUDGE=1` is to skip downloading git-lfs binary data used by JEDI ctests, which is NOT needed by rrfs-workflow.  
-   This will avoid intermittent RDASApp checkout failures when JCSDA repositories exceed their LFS budget.
-3. If you run cold start forecasts only and don't need data assimilation, run `./build.all noda`.
+Notes:
+1. `git-lfs` is required for cloning RDASApp.
+2. `GIT_LFS_SKIP_SMUDGE=1` skips the JEDI ctest data, which rrfs-workflow does NOT need. This avoids checkout failures when JCSDA repositories exceed their LFS budget.
+3. If you only run cold start forecasts without data assimilation, run `./build.all noda`.
 
-# 2. Setup and run experiments:
-### 2.1. copy and modify exp.setup
+# 2. Set up an experiment
 ```
-cd workflow
-# find the target exp setup template file, copy it. Here we use exp.conus12km as an example:
-cp exp/exp.conus12km exp.conus12km
-vi exp.conus12km # modify as needed; usually need to change OPSROOT, ACCOUNT, QUEUE, PARTITION
-```
-In retro runs, for simplicity, `OPSROOT` provides a top directory for `COMROOT`, `DATAROOT` and `EXPDIR`. But this is NOT a must and you may set them separately without a shared top directory.
-    
-Refer to [this guide](https://github.com/NOAA-EMC/rrfs-workflow/wiki/deploy-a-realtime-run-in-Jet) for setting up realtime runs. Note: realtime runs under role accounts should be coordinated with the POC of each realtime run.
-
-### 2.2 setup_rocoto.py
-```
-# Here we use exp.conus12km as an example:
+cd ../workflow
+cp exp/exp.conus12km exp.conus12km   # pick a template from exp/
+vi exp.conus12km                     # usually change OPSROOT, ACCOUNT, QUEUE, PARTITION
 source tools/load_pyDAmonitor.sh
 ./setup_rocoto.py exp.conus12km
-```   
-    
-This Python script creates an experiment directory (i.e. `EXPDIR`), writes out a runtime version of `exp.setup` under EXPDIR, and  then copies runtime config files to `EXPDIR`.  
-
-If the above source command fails to load a working Python environment, it usually means there is a module conflict. You may do `module purge` and/or start over from a clean terminal window.
-       
-### 2.3 run and monitor experiments
-Currently, rrfs-workflow supports the [`rocoto`](https://christopherwharrop.github.io/rocoto/) workflow management system. All tasks are defined in the `rrfs.xml` file under `EXPDIR`, which is created in the previous step.    
-There are two ways to run `rrfs.xml` and monitor its progress. Use either one based on your preference.    
-
-#### 2.3.1 Use the `qrocoto` utilities (recommended for retro runs)
-The [`qrocoto`](https://github.com/RRFSx/qrocoto/wiki/qrocoto) utilities are included in rrfs-workflow and ready to use under `EXPDIR/qrocoto`.    
-
-Go to `EXPDIR`,    
-(a) load the `qrocoto` module    
 ```
-source qrocoto/load_qrocoto.sh
-```    
-(b) Enter `rrun` to launch the experiment (i.e., submit jobs)        
-We will need to execute `rrun` continously every a while to proceed from one task to the next task, one cycle to the next cycle.   
+- Templates are in `workflow/exp/`. The `*_enkf` files set up the ensemble part of an experiment, which has its own `EXPDIR`.
+- `OPSROOT` is a convenient top directory for `EXPDIR`, `COMROOT` (outputs and logs) and `DATAROOT` (task work directories). You may set these separately.
+- `setup_rocoto.py` creates `EXPDIR` with `rrfs.xml`, `run_rocoto.sh`, `exp.setup` and the `qrocoto/` tools. If `EXPDIR` already exists, it is first backed up to `${EXPDIR}_oldNNNN`.
+- Settings in an optional `workflow/config.override` file override the exp file.
+- For radiance DA (`DO_JEDI=true` with `SAT_USELIST` set), prepare the initial satbias files as printed by the setup script:
+  ```
+  cd $EXPDIR && source qrocoto/load_qrocoto.sh && prep_satbias.sh YYYYMMDDHH
+  ```
+- For realtime runs, set `REALTIME=true`. Realtime runs under role accounts should be coordinated with the POC of each run.
 
-To reduce manual effort, we can execute `bkg_rrun` at the command line instead. This utility will execute the `rrun` command continously every 3 minutes. _(Bonus: we may put `bkg_rrun` in a [TMUX](https://github.com/tmux/tmux/wiki) or a [SCREEN](https://www.gnu.org/software/screen/manual/screen.html) window so that `bkg_rrun` continues to run even we lose network connection or close the terminal)_     
+If setup fails or produces an incorrect `rrfs.xml`, your environment may export conflicting variables or modules. Start from a fresh terminal or run `module purge`.
 
-(c) Execute `rstat` to check workflow status, `rcheck YYYYMMDDHH task` to check details of a given task (such as why a task has not been submitted), `taskinfo YYYYMMDDHH task` to quickly get the location of the corresponding log file, STMP and COMROOT directories of a task, `finddirs` to find main `exp, logs, com, stmp` directories.   
+# 3. Run and monitor an experiment
+rrfs-workflow uses [rocoto](https://christopherwharrop.github.io/rocoto/). Each `rocotorun` call submits ready tasks, so it must be repeated until the experiment finishes. Use one of the following methods.
 
-**NOTE:**
-- Check [README.md](../workflow/tools/qrocoto/README.md) or [detailed instructions](https://github.com/rrfsx/qrocoto/wiki/qrocoto) for more information about `qrocoto`.
-- If you get an error message, such as `Lmod has detected the following error...` or `...command not found...`, it means the rocoto module is NOT available in your current environment. A `run_rocoto.sh` script file is created under each `expdir`,  and we can refer to this script to see how to properly load the rocoto module on that platform.
-
-#### 2.3.2 Use `run_rocoto.sh` and crontab
-We can also use `./run_rocoto.sh` to launch the experiment.    
-Run `crontab -e` and add a crontab entry similar to the following to run the experiment continuously.
+### 3.1 qrocoto (recommended for retro runs)
 ```
-*/5 * * * * /home/role.rtrr/RRFS/1.0.1/conus3km/run_rocoto.sh
+cd $EXPDIR
+source qrocoto/load_qrocoto.sh   # also loads rocoto
+bkg_rrun                         # runs `rrun` (rocotorun) every 3 minutes; use tmux/screen to keep it alive
 ```
-Note: An example crontab entry is provided in the header comments of the `run_rocoto.sh` script.
+Common commands:
+| Command | Purpose |
+|---|---|
+| `rrun` | run `rocotorun` once |
+| `rstat [YYYYMMDDHHMM]` | workflow status (current active cycle by default) |
+| `rcheck YYYYMMDDHHMM task` | why a task has (not) been submitted |
+| `rwind` / `rboot` / `rcomplete` `YYYYMMDDHHMM task` | rewind / boot / mark complete a task |
+| `taskinfo YYYYMMDDHH task` | log file and COM output locations of a task |
+| `finddirs` | `exp`, `logs`, `com` and `stmp` directories |
 
-#### 2.3.3 Use `run_rocoto.sh` and scrontab on Gaea
-Run `scrontab -e` and add a scrontab entry similar to the following to run the experiment continuously.
-```
-#SCRON --partition=cron_c6
-#SCRON --account=wrfruc
-#SCRON --time=00:05:00
-#SCRON --mem=8G
-#SCRON --mail-user=@replace_with_your_email@
-#SCRON --dependency=singleton
-#SCRON --job-name=scrontab_runrocoto
-#SCRON --output=/gpfs/f6/arfs-gsl/world-shared/gge/rrfs2/conus12km/exp/rrfsdet/log.runrocoto
-*/5 * * * * /gpfs/f6/arfs-gsl/world-shared/gge/rrfs2/conus12km/exp/rrfsdet/run_rocoto.sh no-server
-```
-Note: An example scrontab entry is provided in the header comments of the `run_rocoto.sh` script.
+See the [qrocoto README](../workflow/tools/qrocoto/README.md) for more.
 
-# 3. Others
-The workflow depends on the environmental variables. If your environment defines and exports rrfs-workflow-specific environmental variables in an unexpected way or your environment is corrupt, the setup step may fail or generate incorrect `rrfs.xml`. Starting from a fresh terminal or `module purge` usually solves the problem.
+### 3.2 crontab / scrontab
+`run_rocoto.sh` (under `EXPDIR`) loads rocoto and runs `rocotorun` once. Its header contains a ready-to-use entry for your platform:
+- Most platforms: `crontab -e`, then add e.g. `*/5 * * * * $EXPDIR/run_rocoto.sh`
+- Gaea C6/C7: `scrontab -e`, then copy the `#SCRON` block from the header. Fill in your account and email, and uncomment the last line, which calls `run_rocoto.sh foreground`.
 
-
+Remove the entry when the experiment is complete.

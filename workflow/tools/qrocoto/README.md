@@ -1,25 +1,16 @@
 # qrocoto
-https://github.com/RRFSx/qrocoto  
-    
-A collection of scripts that wrap the rocoto* commands to help us check the workflow status **Q**uickly.
-    
-Available commands and usages:  
-**rinfo**  
-**rrun**  
-**rstat**  
-  
-**rboot, rcheck, rwind, rcomplete, rstat, rrun** can all run as follows:
-```
-  rwind <YYYYMMDDHHMM> <tasks> (or <-m=metatasks>)  
-  eg. rwind 202405270100 prep_ic,jedivar
-```
+https://github.com/RRFSx/qrocoto
 
-**rtasks <tasks>**  
-`eg. rtasks jedivar`  
+Scripts that wrap the `rocoto*` commands to check and drive a workflow **Q**uickly. Run them from `EXPDIR` after `source qrocoto/load_qrocoto.sh`.
 
-**findrrfsdirs**  
-**checkrrfsxml**  
-**bkg_rrun [seconds]**  
-`  eg. bkg_rrun 30`
+- `rrun`, `rstat`, `rinfo`: run rocotorun / show status / show general workflow info
+- `rboot`, `rcheck`, `rwind`, `rcomplete` `<YYYYMMDDHHMM> <tasks>|-m=<metatasks>`, e.g. `rwind 202405270100 prep_ic,jedivar`
+- `rtasks <tasks>`: status of tasks across cycles
+- `taskinfo <YYYYMMDDHH> <task>`: log file and COM output locations
+- `finddirs`: exp, logs, com and stmp directories
+- `checkxml`: list tasks, metatasks and cycledefs in the xml
+- `bkg_rrun [seconds]`: run `rrun` repeatedly (default 180 s)
+- `bkg_rrun_and_notify [seconds] [email=<seconds>] [address] [tag]`: same, with periodic keep-alive emails
+- `prep_satbias.sh <YYYYMMDDHH> [satbias_path]`: stage initial satbias files
 
 Check [Detailed Instructions](https://github.com/rrfsx/qrocoto/wiki/qrocoto) for more.
